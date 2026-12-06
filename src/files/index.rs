@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::files::scan::FileEntry;
+use super::scan::FileEntry;
 
 #[derive(Default)]
 pub struct MatchIndex {

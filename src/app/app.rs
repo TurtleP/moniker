@@ -6,8 +6,8 @@ use ratatui::{DefaultTerminal, Frame};
 use reqwest::Client;
 use tracing::error;
 
+use super::cache::SeriesCache;
 use crate::{
-    app::cache::SeriesCache,
     config::Config,
     files::{format, workspace::Workspace},
     keys::{action::Action, bindings},

@@ -3,14 +3,12 @@ use std::path::PathBuf;
 use anyhow::{Result, bail};
 use ratatui::widgets::ListState;
 
-use crate::{
-    files::{
-        format,
-        index::MatchIndex,
-        scan::{FileEntry, scan},
-    },
-    matchers::SeriesMatch,
+use super::{
+    format,
+    index::MatchIndex,
+    scan::{FileEntry, scan},
 };
+use crate::matchers::SeriesMatch;
 
 #[derive(Default)]
 pub struct Workspace {

@@ -1,7 +1,8 @@
 use anyhow::{Context, Result, bail};
 use tracing::info;
 
-use crate::{files::scan::FileEntry, matchers::Episode};
+use super::scan::FileEntry;
+use crate::matchers::Episode;
 
 use std::{ffi::OsString, fmt::Write};
 

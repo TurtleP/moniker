@@ -2,7 +2,7 @@ use crossterm::event::KeyCode;
 use itertools::Itertools;
 use strum::EnumCount;
 
-use crate::keys::action::Action;
+use super::action::Action;
 
 pub struct Binding {
     pub keys: &'static [KeyCode],

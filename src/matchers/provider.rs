@@ -1,7 +1,7 @@
 use anyhow::Result;
 use reqwest::Client;
 
-use crate::matchers::{Backend, SeriesMatch, anidb::AniDb, thetvdb::TheTvdb, tvmaze::TVMaze};
+use super::{Backend, SeriesMatch, anidb::AniDb, thetvdb::TheTvdb, tvmaze::TVMaze};
 
 #[derive(Clone)]
 pub enum Provider {

@@ -1,4 +1,4 @@
-use crate::matchers::{Backend, SeriesMatch};
+use super::{Backend, SeriesMatch};
 
 use anyhow::Result;
 use reqwest::Client;

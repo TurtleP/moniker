@@ -4,7 +4,7 @@ use reqwest::Client;
 use serde::Deserialize;
 use tracing::info;
 
-use crate::matchers::{Backend, Episode, Series, SeriesMatch, year_from_date};
+use super::{Backend, Episode, Series, SeriesMatch, models::year_from_date};
 
 #[derive(Clone, Copy)]
 pub struct TVMaze;
