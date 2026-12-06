@@ -3,7 +3,7 @@ use crate::matchers::{Backend, SeriesMatch};
 use anyhow::Result;
 use reqwest::Client;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct TheTvdb;
 
 impl Backend for TheTvdb {

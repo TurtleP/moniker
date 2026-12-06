@@ -2,7 +2,9 @@ use std::fmt::Display;
 
 use anyhow::Result;
 use reqwest::Client;
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
+
+pub mod provider;
 
 mod anidb;
 mod thetvdb;
@@ -16,7 +18,7 @@ where
     Ok(date.and_then(|d| d.get(..4)?.parse().ok()))
 }
 
-#[derive(Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Series {
     pub name: String,
     pub id: u64,
@@ -32,12 +34,11 @@ impl Display for Series {
     }
 }
 
-#[derive(Default, Clone, Deserialize)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Episode {
     pub name: String,
     pub number: u16,
     pub season: u16,
-    pub display: String,
 }
 
 impl Display for Episode {
@@ -46,7 +47,7 @@ impl Display for Episode {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Debug, Default, Serialize, Deserialize, Clone)]
 pub struct SeriesMatch {
     pub series: Series,
     pub episodes: Vec<Episode>,
@@ -61,41 +62,4 @@ impl Display for SeriesMatch {
 pub trait Backend {
     fn name(&self) -> &'static str;
     async fn search(&self, client: &Client, query: &str) -> Result<Vec<SeriesMatch>>;
-}
-
-#[derive(Clone, Copy)]
-pub enum Provider {
-    TVMaze(tvmaze::TVMaze),
-    TheTvdb(thetvdb::TheTvdb),
-    AniDb(anidb::AniDb),
-}
-
-impl Default for Provider {
-    fn default() -> Self {
-        Provider::TVMaze(tvmaze::TVMaze)
-    }
-}
-
-impl Provider {
-    pub const ALL: [Provider; 3] = [
-        Provider::TVMaze(tvmaze::TVMaze),
-        Provider::TheTvdb(thetvdb::TheTvdb),
-        Provider::AniDb(anidb::AniDb),
-    ];
-
-    pub fn name(&self) -> &'static str {
-        match self {
-            Self::TVMaze(s) => s.name(),
-            Self::TheTvdb(s) => s.name(),
-            Self::AniDb(s) => s.name(),
-        }
-    }
-
-    pub async fn search(&self, client: &Client, query: &str) -> Result<Vec<SeriesMatch>> {
-        match self {
-            Self::TVMaze(s) => s.search(client, query).await,
-            Self::TheTvdb(s) => s.search(client, query).await,
-            Self::AniDb(s) => s.search(client, query).await,
-        }
-    }
 }

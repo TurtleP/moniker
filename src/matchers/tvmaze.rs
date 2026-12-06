@@ -47,7 +47,6 @@ impl From<TvMazeEpisode> for Episode {
             name: value.name,
             number: value.number,
             season: value.season,
-            display: String::new(),
         }
     }
 }
