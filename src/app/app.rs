@@ -9,9 +9,12 @@ use tracing::error;
 use super::cache::SeriesCache;
 use crate::{
     config::Config,
-    files::{format, workspace::Workspace},
+    files::{
+        format,
+        workspace::{RenameEntry, Workspace},
+    },
     keys::{action::Action, bindings},
-    matchers::{SeriesMatch, provider::Provider},
+    matchers::{Series, provider::Provider},
     ui::{
         layout::AppLayout,
         popup::{PopupKind, PopupResult, manager::PopupManager},
@@ -59,21 +62,25 @@ impl Application {
         Ok(())
     }
 
-    fn apply_series(&mut self, series_match: SeriesMatch) {
-        let series_name = series_match.series.name.clone();
-        let mut renamed = Vec::new();
-        for episode in &series_match.episodes {
-            let name = format::render_name(&self.config.format, &series_name, episode);
-            renamed.push(name);
-        }
-        if let Err(e) = self.cache.save(series_match.clone()) {
+    fn apply_series(&mut self, series: Series) {
+        let series_name = series.name.clone();
+        let renamed = series
+            .episodes
+            .iter()
+            .filter_map(|episode| {
+                let file = self.workspace.file_for(episode)?;
+                let renamed = format::render_name(&self.config.format, &series_name, episode);
+                Some(RenameEntry::new(file, renamed))
+            })
+            .collect();
+        if let Err(e) = self.cache.save(series.clone()) {
             error!("Failed to cache {series_name} ({e:#})");
         }
         self.workspace.renamed = renamed;
-        self.workspace.results = series_match;
+        self.workspace.results = series;
     }
 
-    fn handle_series_results(&mut self, mut results: Vec<SeriesMatch>) {
+    fn handle_series_results(&mut self, mut results: Vec<Series>) {
         match results.len() {
             0 => self.popup.open(PopupKind::info("No results found.")),
             1 => self.apply_series(results.remove(0)),
@@ -81,7 +88,7 @@ impl Application {
         }
     }
 
-    async fn lookup(&mut self, query: &str) -> Result<Vec<SeriesMatch>> {
+    async fn lookup(&mut self, query: &str) -> Result<Vec<Series>> {
         let cached = self.cache.search(query);
         if !cached.is_empty() {
             return Ok(cached);

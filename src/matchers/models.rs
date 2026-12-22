@@ -13,10 +13,19 @@ where
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Series {
     pub name: String,
-    pub id: u64,
     pub year: Option<u16>,
+    pub episodes: Vec<Episode>,
 }
 
+impl Series {
+    pub fn new(name: impl ToString, year: Option<u16>, episodes: &[Episode]) -> Self {
+        Self {
+            name: name.to_string(),
+            year,
+            episodes: episodes.to_vec(),
+        }
+    }
+}
 impl Display for Series {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.year {
@@ -33,20 +42,17 @@ pub struct Episode {
     pub season: u16,
 }
 
-impl Display for Episode {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "S{:02}E{:02} - {}", self.season, self.number, self.name)
+impl Episode {
+    pub fn matches(&self, local: &str) -> bool {
+        let local = local.to_lowercase();
+        let tag = format!("s{:02}e{:02}", self.season, self.number);
+        let name = self.name.to_lowercase();
+        local.contains(&tag) || (!name.is_empty() && local.contains(&name))
     }
 }
 
-#[derive(Debug, Default, Serialize, Deserialize, Clone)]
-pub struct SeriesMatch {
-    pub series: Series,
-    pub episodes: Vec<Episode>,
-}
-
-impl Display for SeriesMatch {
+impl Display for Episode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.series.name)
+        write!(f, "S{:02}E{:02} - {}", self.season, self.number, self.name)
     }
 }

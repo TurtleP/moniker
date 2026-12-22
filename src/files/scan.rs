@@ -2,7 +2,7 @@ use infer::MatcherType;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Default, Clone, PartialEq, Eq)]
 pub struct FileEntry {
     pub path: PathBuf,
 }

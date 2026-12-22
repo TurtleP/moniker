@@ -24,8 +24,8 @@ impl MatchIndex {
             .collect()
     }
 
-    pub fn contains(&self, name: &str) -> bool {
-        let normalized = Self::normalize(name);
-        self.database.contains(&normalized)
+    pub fn matches(&self, name: &str) -> bool {
+        let name = Self::normalize(name);
+        self.database.contains(&name)
     }
 }

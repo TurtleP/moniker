@@ -7,17 +7,17 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use crate::{PROJECT_DIRECTORIES, files::index::MatchIndex, matchers::SeriesMatch};
+use crate::{PROJECT_DIRECTORIES, files::index::MatchIndex, matchers::Series};
 
 struct CachedSeries {
     name: String,
-    data: SeriesMatch,
+    data: Series,
     saved_at: SystemTime,
 }
 
 impl CachedSeries {
-    pub fn new(data: SeriesMatch, saved_at: SystemTime) -> Self {
-        let name = MatchIndex::normalize(&data.series.to_string());
+    pub fn new(data: Series, saved_at: SystemTime) -> Self {
+        let name = MatchIndex::normalize(&data.to_string());
         Self {
             name,
             data,
@@ -54,7 +54,7 @@ impl SeriesCache {
             let Ok(text) = std::fs::read_to_string(file_entry.path()) else {
                 continue;
             };
-            let Ok(data) = serde_json::from_str::<SeriesMatch>(&text) else {
+            let Ok(data) = serde_json::from_str::<Series>(&text) else {
                 continue;
             };
             let saved_at = file_entry.metadata()?.modified()?;
@@ -74,7 +74,7 @@ impl SeriesCache {
     }
 
     /// Search the cache for a title
-    pub fn search(&self, query: &str) -> Vec<SeriesMatch> {
+    pub fn search(&self, query: &str) -> Vec<Series> {
         let q = MatchIndex::normalize(query);
         self.index
             .iter()
@@ -87,13 +87,13 @@ impl SeriesCache {
         cached.name == *name && !cached.is_stale(Self::TTL)
     }
 
-    pub fn save(&mut self, series_match: SeriesMatch) -> Result<()> {
-        let name = MatchIndex::normalize(&series_match.series.to_string());
+    pub fn save(&mut self, series_match: Series) -> Result<()> {
+        let name = MatchIndex::normalize(&series_match.to_string());
         if self.index.iter().any(|c| Self::needs_overwrite(c, &name)) {
             return Ok(());
         }
 
-        let filename = sanitize(format!("{}.json", series_match.series));
+        let filename = sanitize(format!("{}.json", series_match));
         let path = self.dir.join(filename);
 
         std::fs::create_dir_all(&self.dir)?;

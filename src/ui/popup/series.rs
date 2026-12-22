@@ -7,7 +7,7 @@ use ratatui::{
 
 use crate::{
     keys::action::Action,
-    matchers::SeriesMatch,
+    matchers::Series,
     ui::{
         popup::{Popup, PopupResult},
         style::list,
@@ -16,7 +16,7 @@ use crate::{
 
 pub struct SeriesPopup {
     list_state: ListState,
-    matches: Vec<SeriesMatch>,
+    matches: Vec<Series>,
 }
 
 impl Popup for SeriesPopup {
@@ -24,7 +24,7 @@ impl Popup for SeriesPopup {
         let items: Vec<ListItem> = self
             .matches
             .iter()
-            .map(|m| ListItem::new(m.series.to_string()))
+            .map(|m| ListItem::new(m.to_string()))
             .collect();
 
         let len = items.len();
@@ -56,7 +56,7 @@ impl Popup for SeriesPopup {
 }
 
 impl SeriesPopup {
-    pub fn new(matches: Vec<SeriesMatch>) -> Self {
+    pub fn new(matches: Vec<Series>) -> Self {
         Self {
             matches,
             list_state: ListState::default().with_selected(Some(0)),

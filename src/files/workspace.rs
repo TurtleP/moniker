@@ -8,14 +8,26 @@ use super::{
     index::MatchIndex,
     scan::{FileEntry, scan},
 };
-use crate::matchers::SeriesMatch;
+use crate::matchers::{Episode, Series};
+
+#[derive(Default)]
+pub struct RenameEntry {
+    file: FileEntry,
+    renamed: String,
+}
+
+impl RenameEntry {
+    pub fn new(file: FileEntry, renamed: String) -> Self {
+        Self { file, renamed }
+    }
+}
 
 #[derive(Default)]
 pub struct Workspace {
     files: Vec<FileEntry>,
-    pub results: SeriesMatch,
+    pub results: Series,
     pub state: ListState,
-    pub renamed: Vec<String>,
+    pub renamed: Vec<RenameEntry>,
     index: MatchIndex,
     directory: PathBuf,
 }
@@ -34,20 +46,29 @@ impl Workspace {
         self.index = MatchIndex::new(&self.files);
     }
 
+    pub fn file_for(&self, episode: &Episode) -> Option<FileEntry> {
+        self.files()
+            .iter()
+            .find(|f| episode.matches(&f.to_string()))
+            .cloned()
+    }
+
     pub fn rename_selected(&mut self, index: usize) -> Result<()> {
-        let Some(episode) = self.renamed.get(index) else {
+        let Some(file) = self.files.get(index).cloned() else {
             bail!("No episode for this file.");
         };
-        let Some(file) = self.files.get_mut(index) else {
+        let Some(slot) = self.renamed.iter_mut().find(|r| r.file == file) else {
             bail!("No such file.");
         };
-        format::rename_file(file, episode)?;
+        let episode = slot.renamed.clone();
+        format::rename_file(&mut self.files[index], &episode)?;
+        slot.file = self.files[index].clone();
         self.index = MatchIndex::new(&self.files);
         Ok(())
     }
 
     pub fn is_matched(&self, name: &str) -> bool {
-        self.index.contains(name)
+        self.index.matches(name)
     }
 
     pub fn files(&self) -> Vec<FileEntry> {
@@ -55,6 +76,6 @@ impl Workspace {
     }
 
     pub fn names(&self) -> Vec<String> {
-        self.renamed.clone()
+        self.renamed.iter().map(|r| r.renamed.clone()).collect()
     }
 }

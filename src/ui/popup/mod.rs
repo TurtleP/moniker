@@ -6,7 +6,7 @@ use ratatui::{
 
 use crate::{
     keys::action::Action,
-    matchers::{SeriesMatch, provider::Provider},
+    matchers::{Series, provider::Provider},
     ui::popup::info::InfoPopupType,
 };
 
@@ -23,7 +23,7 @@ pub enum PopupKind {
     Provider,
     Query,
     Info(InfoPopupType, String),
-    SeriesMatch(Vec<SeriesMatch>),
+    SeriesMatch(Vec<Series>),
 }
 
 impl PopupKind {
@@ -41,7 +41,7 @@ pub enum PopupResult {
     Close,
     Consume,
     Provider(Provider),
-    SeriesMatch(SeriesMatch),
+    SeriesMatch(Series),
     Query(String),
 }
 
