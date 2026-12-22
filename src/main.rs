@@ -1,46 +1,79 @@
-use std::path::{Path, PathBuf};
+use std::{path::PathBuf, sync::LazyLock};
 
 mod app;
-use app::App;
 
 mod files;
 mod keys;
-mod state;
 mod ui;
 
 mod config;
-use config::Config;
-
 mod logging;
 mod matchers;
 
 use anyhow::Result;
 use clap::Parser;
-
-use crate::config::user_env_path;
+use directories::ProjectDirs;
 
 #[derive(Parser)]
 struct Cli {
-    #[arg(short, long, help = "Directory to load files from")]
-    dir: Option<PathBuf>,
-    #[arg(short, long, help = "Open the config directory")]
+    // Directory to load files from
+    #[arg(long, default_value = ".")]
+    dir: PathBuf,
+    // Open the config directory
+    #[arg(long)]
     open_config: bool,
+    // Open the cache directory
+    #[arg(long)]
+    open_cache: bool,
+    // Check health
+    #[arg(long)]
+    health: bool,
 }
 
+pub struct AppDirectory {
+    pub cache: PathBuf,
+    pub logging: PathBuf,
+    pub config: PathBuf,
+}
+
+impl AppDirectory {
+    pub fn new(directories: ProjectDirs) -> Self {
+        Self {
+            cache: directories.cache_dir().into(),
+            logging: PathBuf::from("logs"),
+            config: directories.config_dir().into(),
+        }
+    }
+}
+
+const APPPLICATION_NAME: &str = env!("CARGO_PKG_NAME");
+pub static PROJECT_DIRECTORIES: LazyLock<AppDirectory> = LazyLock::new(|| {
+    let Some(directories) = ProjectDirs::from("", "", APPPLICATION_NAME) else {
+        panic!("Cannot determine project directories.");
+    };
+    AppDirectory::new(directories)
+});
+
 fn main() -> Result<()> {
-    let _guard = logging::init_logging(Path::new("logs"));
+    let _guard = logging::init();
 
     let cli = Cli::parse();
 
-    let config = Config::load()?;
-
     if cli.open_config {
-        opener::reveal(user_env_path().expect("Project Directory exists"))?;
+        opener::open(&PROJECT_DIRECTORIES.config)?;
         return Ok(());
     }
 
-    let mut app = App::new(cli.dir, config)?;
+    if cli.open_cache {
+        opener::open(&PROJECT_DIRECTORIES.cache)?;
+        return Ok(());
+    }
 
+    if cli.health {
+        return Ok(());
+    }
+
+    let mut app = app::Application::new(cli.dir)?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;

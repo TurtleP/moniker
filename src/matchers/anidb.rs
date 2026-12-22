@@ -1,4 +1,4 @@
-use crate::matchers::{Backend, SeriesMatch};
+use super::{Backend, Series};
 
 use anyhow::Result;
 use reqwest::Client;
@@ -11,7 +11,7 @@ impl Backend for AniDb {
         "AniDB"
     }
 
-    async fn search(&self, _client: &Client, _query: &str) -> Result<Vec<SeriesMatch>> {
+    async fn search(&self, _client: &Client, _query: &str) -> Result<Vec<Series>> {
         Ok(Vec::new())
     }
 }

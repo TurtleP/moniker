@@ -1,8 +1,9 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::Result;
-use directories::ProjectDirs;
 use serde::{Deserialize, Serialize};
+
+use crate::PROJECT_DIRECTORIES;
 
 #[derive(Deserialize, Serialize)]
 pub struct Config {
@@ -13,10 +14,6 @@ pub struct Config {
 
 const ENV_FILENAME: &str = ".env";
 const DEFAULT_FORMAT: &str = "{n} - {s00e00} - {t}";
-
-pub fn user_env_path() -> Option<PathBuf> {
-    ProjectDirs::from("", "", "moniker").map(|dirs| dirs.config_dir().join(ENV_FILENAME))
-}
 
 impl Default for Config {
     fn default() -> Self {
@@ -30,15 +27,13 @@ impl Default for Config {
 
 impl Config {
     pub fn load() -> Result<Self> {
-        let mut config = Self::default();
-        if let Some(path) = user_env_path() {
-            if !path.exists() {
-                Self::write_defaults(&path)?;
-            }
-            dotenvy::from_filename(path)?;
-            config = envy::from_env::<Config>()?;
+        std::fs::create_dir_all(&PROJECT_DIRECTORIES.config)?;
+        let filepath = PROJECT_DIRECTORIES.config.join(ENV_FILENAME);
+        if !filepath.exists() {
+            Self::write_defaults(&PROJECT_DIRECTORIES.config)?;
         }
-        Ok(config)
+        dotenvy::from_filename(filepath)?;
+        Ok(envy::from_env::<Config>()?)
     }
 
     fn write_defaults(path: &Path) -> Result<()> {
@@ -48,9 +43,5 @@ impl Config {
         }
         serde_envfile::to_file(path, &config)?;
         Ok(())
-    }
-
-    pub fn format(&self) -> &String {
-        &self.format
     }
 }

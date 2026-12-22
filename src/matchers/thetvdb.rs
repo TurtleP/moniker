@@ -1,9 +1,9 @@
-use crate::matchers::{Backend, SeriesMatch};
+use crate::matchers::{Backend, Series};
 
 use anyhow::Result;
 use reqwest::Client;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct TheTvdb;
 
 impl Backend for TheTvdb {
@@ -11,7 +11,7 @@ impl Backend for TheTvdb {
         "TheTVDB"
     }
 
-    async fn search(&self, _client: &Client, _query: &str) -> Result<Vec<SeriesMatch>> {
+    async fn search(&self, _client: &Client, _query: &str) -> Result<Vec<Series>> {
         Ok(Vec::new())
     }
 }

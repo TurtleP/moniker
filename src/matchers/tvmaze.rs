@@ -1,10 +1,10 @@
 use anyhow::Result;
+use itertools::Itertools;
 use reqwest::Client;
-
 use serde::Deserialize;
 use tracing::info;
 
-use crate::matchers::{Backend, Episode, Series, SeriesMatch, year_from_date};
+use super::{Backend, Episode, Series, models::year_from_date};
 
 #[derive(Clone, Copy)]
 pub struct TVMaze;
@@ -18,20 +18,10 @@ struct SearchHit {
 
 #[derive(Deserialize)]
 struct TvMazeShow {
-    id: u64,
     name: String,
+    id: u64,
     #[serde(default, deserialize_with = "year_from_date")]
     premiered: Option<u16>,
-}
-
-impl From<TvMazeShow> for Series {
-    fn from(s: TvMazeShow) -> Self {
-        Series {
-            name: s.name,
-            id: s.id,
-            year: s.premiered,
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -47,27 +37,25 @@ impl From<TvMazeEpisode> for Episode {
             name: value.name,
             number: value.number,
             season: value.season,
-            display: String::new(),
         }
     }
 }
 
 impl TVMaze {
-    async fn get_series_id(&self, client: &Client, query: &str) -> Result<Vec<Series>> {
+    async fn get_series_id(&self, client: &Client, query: &str) -> Result<Vec<TvMazeShow>> {
         info!("Searching for show: {query}");
         let mut url = reqwest::Url::parse(&format!("{TVMAZE_API_URL}/search/shows"))?;
         url.query_pairs_mut().append_pair("q", query);
 
         let hits = client.get(url);
         let results: Vec<SearchHit> = hits.send().await?.error_for_status()?.json().await?;
-
         Ok(results.into_iter().map(|h| h.show.into()).collect())
     }
 
-    async fn get_show_episodes(&self, client: &Client, show_id: u64) -> Result<Vec<Episode>> {
+    async fn get_show_episodes(&self, client: &Client, show_id: u64) -> Result<Vec<TvMazeEpisode>> {
         let url = reqwest::Url::parse(&format!("{TVMAZE_API_URL}/shows/{show_id}/episodes"))?;
         let episodes: Vec<TvMazeEpisode> = client.get(url).send().await?.json().await?;
-        Ok(episodes.into_iter().map(|e| e.into()).collect())
+        Ok(episodes)
     }
 }
 
@@ -76,7 +64,7 @@ impl Backend for TVMaze {
         "TVmaze"
     }
 
-    async fn search(&self, client: &Client, query: &str) -> Result<Vec<SeriesMatch>> {
+    async fn search(&self, client: &Client, query: &str) -> Result<Vec<Series>> {
         let shows = self.get_series_id(client, query).await?;
         let mut results = Vec::new();
         info!("Found {} results", shows.len());
@@ -84,7 +72,11 @@ impl Backend for TVMaze {
         for series in shows {
             let series_id = series.id;
             let episodes = self.get_show_episodes(client, series_id).await?;
-            results.push(SeriesMatch { series, episodes });
+            results.push(Series::new(
+                series.name,
+                series.premiered,
+                &episodes.into_iter().map(|e| Episode::from(e)).collect_vec(),
+            ));
         }
         Ok(results)
     }
