@@ -10,9 +10,11 @@ mod config;
 mod logging;
 mod matchers;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use directories::ProjectDirs;
+
+use crate::config::Config;
 
 #[derive(Parser)]
 struct Cli {
@@ -55,9 +57,15 @@ pub static PROJECT_DIRECTORIES: LazyLock<AppDirectory> = LazyLock::new(|| {
 });
 
 fn main() -> Result<()> {
-    let _guard = logging::init();
-
     let cli = Cli::parse();
+
+    if cli.health {
+        Config::load().context("Health check failed")?;
+        println!("Health OK.");
+        return Ok(());
+    }
+
+    let _guard = logging::init();
 
     if cli.open_config {
         opener::open(&PROJECT_DIRECTORIES.config)?;
@@ -66,10 +74,6 @@ fn main() -> Result<()> {
 
     if cli.open_cache {
         opener::open(&PROJECT_DIRECTORIES.cache)?;
-        return Ok(());
-    }
-
-    if cli.health {
         return Ok(());
     }
 

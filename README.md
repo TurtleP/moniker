@@ -1,91 +1,85 @@
 # moniker
 
-`moniker` is a terminal user interface (TUI) for matching television episode filenames against online metadata and renaming them consistently.
+`moniker` is a terminal user interface (TUI) for matching local television episode files with online metadata and renaming them consistently.
 
-The application recursively scans a directory for configured video extensions, searches a metadata provider for a show, previews the resulting episode names, and can rename one file or all matching files.
+It recursively discovers video files, searches TVMaze for a series, matches the returned episodes to local filenames, previews the resulting names, and can rename selected files or all matched files.
 
 ## Features
 
-- Recursive directory scanning
-- Interactive file selection with arrow keys or `j`/`k`
-- Show and episode lookup through TVMaze
-- Configurable filename templates
-- Preview of proposed episode names before renaming
-- Rename a selected file or all matching files
-- Rescan without restarting the application
-- TUI help overlay and source selection
-- Daily application logs in `logs/`
+- Interactive file and series selection
+- Series and episode lookup through TVMaze, TheTVDB, and AniDB
+- Configurable output filename format
+- Rename one selected file or all scanned files
+- Fourteen-day local cache for previously fetched series
 
 ## Requirements
 
-- Rust stable with Cargo
-- Network access for metadata searches
+- Rust stable and Cargo
+- Network access for searches that are not already cached
 
-## Installation and usage
+### Command-line options
 
-Clone the repository and run the application with Cargo:
-
-```text
-cargo run --release -- --dir /path/to/episodes
-```
-
-If no directory is supplied, the current directory is scanned:
-
-```text
-cargo run --release
-```
-
-The compiled binary is created at `target/release/moniker` (or `target\release\moniker.exe` on Windows).
+| Option          | Description                                          |
+| --------------- | ---------------------------------------------------- |
+| `--dir <PATH>`  | Directory to scan; defaults to the current directory |
+| `--open-config` | Open the operating system's configuration directory  |
+| `--open-cache`  | Open the operating system's cache directory          |
+| `--health`      | Check application health                             |
 
 ## Keyboard controls
 
-| Key | Action |
-| --- | --- |
-| `↑` / `k` | Select the previous file |
-| `↓` / `j` | Select the next file |
-| `r` | Rescan the directory |
-| `m` / `/` | Search for a show |
-| `s` | Select a metadata source |
-| `n` | Rename the selected file |
-| `a` | Rename all matching files |
-| `F1` / `?` | Toggle help |
-| `q` | Quit |
-
-In dialogs, use `↑` and `↓` to move, `Enter` to confirm, and `Esc` to close or cancel.
+| Key       | Action                                              |
+| --------- | --------------------------------------------------- |
+| `↑`       | Select the previous file or item                    |
+| `↓`       | Select the next file or item                        |
+| `/`       | Search for a series                                 |
+| `s`       | Select a metadata provider                          |
+| `r`       | Rename the selected file using the previewed name   |
+| `a`       | Rename all scanned files that have a previewed name |
+| `?`       | Toggle the help popup                               |
+| `Enter`   | Confirm a dialog selection                          |
+| `Esc`/`q` | Cancel or close a dialog                            |
+| `q`       | Quit the application                                |
 
 ## Configuration
 
-On first launch, `moniker` creates `config.toml` in the operating system's user configuration directory for the application name `moniker`.
+On first launch, `moniker` creates a `.env` file in the operating system's user configuration directory for the application name `moniker`. Use `--open-config` to open that directory.
 
-The default configuration is:
+The generated defaults are equivalent to:
 
-```toml
-[general]
-files = ["mkv", "mp4"]
-format = "{n} - {s00e00} - {t}"
+```dotenv
+FORMAT="{n} - {s00e00} - {t}"
+THETVDB_KEY=""
+ANIDB_KEY=""
 ```
 
-`files` contains the filename extensions to scan. `format` supports these placeholders:
+The provider keys are reserved for the TheTVDB and AniDB integrations. Those providers are selectable in the UI, but their search implementations currently return no results; TVMaze is the working default provider and does not require a key.
 
-| Placeholder | Meaning |
-| --- | --- |
-| `{n}` | Show name |
-| `{s00e00}` | Season and episode, such as `S02E03` |
-| `{s}` | Season number |
-| `{e}` | Episode number |
-| `{t}` | Episode title |
+The `FORMAT` value supports these placeholders:
 
-For example, the default format renames an episode to:
+| Placeholder | Meaning                              |
+| ----------- | ------------------------------------ |
+| `{n}`       | Series name                          |
+| `{s00e00}`  | Season and episode, such as `S02E03` |
+| `{s}`       | Season number                        |
+| `{e}`       | Episode number                       |
+| `{t}`       | Episode title                        |
+
+For example, the default format produces:
 
 ```text
 Example Show - S02E03 - Episode Title.mkv
 ```
 
-Extensions are preserved, and generated filenames are sanitized before the rename is attempted.
+## Matching and cache
 
-## Metadata providers
+The scanner uses file-type detection to find video files rather than a configurable extension list. After a series search, episodes are matched to local filenames by a season/episode marker such as `S02E03` or by the episode title.
 
-TVMaze is currently implemented and is the default usable provider. TheTVDB and AniDB are listed in the source selector but their search functions are not implemented yet.
+Fetched series are stored as JSON in the operating system's cache directory for `moniker` and reused for up to 14 days. Use `--open-cache` to open that directory. Searches use normalized and fuzzy matching against cached series names.
+
+## Logging
+
+Logs are written to `logs/` in the current working directory. A daily rolling log file is created there, and the `RUST_LOG` environment variable controls the log level when set.
 
 ## Development
 
@@ -96,16 +90,8 @@ cargo fmt --check
 cargo check
 ```
 
-Run the application in development mode with:
+Run the application with:
 
 ```text
-cargo run -- --dir /path/to/episodes
+cargo run
 ```
-
-Logging uses the `RUST_LOG` environment variable when set. Logs are written to a daily file under `logs/`.
-
-## Notes
-
-- Matching currently relies on season/episode markers such as `S02E03` in existing filenames.
-- Renaming changes files on disk; review the preview pane before using `n` or `a`.
-- The application needs network access when performing a metadata search.
